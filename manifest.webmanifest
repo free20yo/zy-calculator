@@ -1,0 +1,21 @@
+{
+  "id": "./",
+  "name": "CNC Z / Y 角度計算器",
+  "short_name": "CNC ZY計算",
+  "description": "離線 CNC Z 軸深度、Y 軸移動與角度計算工具",
+  "lang": "zh-Hant",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b1220",
+  "theme_color": "#101827",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

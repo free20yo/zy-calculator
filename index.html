@@ -4,6 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#101827">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="CNC ZY計算">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icon.svg">
 <title>CNC Z / Y 角度計算器</title>
 <style>
 :root{color-scheme:dark;--bg:#0b1220;--panel:#151f30;--line:#2b3a50;--muted:#9aabc2;--text:#f3f7fc;--accent:#55d6a4;--blue:#75b7ff}
@@ -22,6 +28,8 @@ button{border:0;border-radius:11px;padding:12px 15px;font-size:14px;font-weight:
 .diagram{width:100%;height:auto;display:block;margin:2px auto 0;max-width:380px}
 .note{font-size:12px;color:var(--muted);line-height:1.65}
 footer{text-align:center;color:#71839b;font-size:11px;padding:8px 0 20px}
+#offlineStatus{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:6px 10px;border:1px solid #2b3a50;border-radius:999px;color:#a8cfc2;font-size:12px}
+#offlineDot{width:7px;height:7px;border-radius:50%;background:#55d6a4}
 @media(min-width:500px){main{padding-top:36px}.card{padding:21px}}
 </style>
 </head>
@@ -30,8 +38,8 @@ footer{text-align:center;color:#71839b;font-size:11px;padding:8px 0 20px}
 <header>
 <h1>CNC Z / Y 角度計算器</h1>
 <p>輸入軸向尺寸，快速計算斜面角度與反向尺寸。單位：mm、度（°）。</p>
+<div id="offlineStatus" role="status"><span id="offlineDot"></span><span id="offlineText">離線功能準備中</span></div>
 </header>
-
 <section class="card">
 <h2>① Z 深度 + Y 移動 → 計算角度</h2>
 <div class="field"><label for="z1">Z 軸深度（mm）</label><input id="z1" type="number" inputmode="decimal" step="any" value="30"></div>
@@ -39,7 +47,6 @@ footer{text-align:center;color:#71839b;font-size:11px;padding:8px 0 20px}
 <div class="result"><div class="caption">計算角度</div><div class="value" id="angle">18.435<span class="unit">°</span></div></div>
 <p class="hint">公式：角度 = atan（Y ÷ Z）。此處角度是相對於 Z 軸方向的夾角。</p>
 </section>
-
 <section class="card">
 <h2>② Z 深度 + 角度 → 計算 Y 距離</h2>
 <div class="field"><label for="z2">Z 軸深度（mm）</label><input id="z2" type="number" inputmode="decimal" step="any" value="30"></div>
@@ -47,7 +54,6 @@ footer{text-align:center;color:#71839b;font-size:11px;padding:8px 0 20px}
 <div class="result"><div class="caption">Y 軸移動距離</div><div class="value" id="yresult">10.000<span class="unit"> mm</span></div></div>
 <p class="hint">公式：Y = Z × tan（角度）。</p>
 </section>
-
 <section class="card">
 <h2>③ Y 距離 + 角度 → 計算 Z 深度</h2>
 <div class="field"><label for="y3">Y 軸移動距離（mm）</label><input id="y3" type="number" inputmode="decimal" step="any" value="10"></div>
@@ -55,7 +61,6 @@ footer{text-align:center;color:#71839b;font-size:11px;padding:8px 0 20px}
 <div class="result"><div class="caption">Z 軸深度</div><div class="value" id="zresult">30.000<span class="unit"> mm</span></div></div>
 <p class="hint">公式：Z = Y ÷ tan（角度）。角度不可為 0°。</p>
 </section>
-
 <section class="card">
 <h2>角度示意</h2>
 <svg class="diagram" viewBox="0 0 340 220" role="img" aria-label="Z軸深度與Y軸移動形成直角三角形">
@@ -69,7 +74,6 @@ footer{text-align:center;color:#71839b;font-size:11px;padding:8px 0 20px}
 </svg>
 <p class="note">示意圖中的 θ 是斜面與 Z 軸方向的夾角。若你的 CNC 圖面角度是相對於水平面（Y 軸），則需使用 90° − 此計算結果。</p>
 </section>
-
 <div class="actions">
 <button class="primary" id="reset">恢復範例數值</button>
 <button id="copy">複製第一組角度</button>
@@ -94,6 +98,24 @@ document.querySelectorAll('input').forEach(el=>el.addEventListener('input',calc)
 $('reset').addEventListener('click',()=>{[['z1',30],['y1',10],['z2',30],['a2',18.435],['y3',10],['a3',18.435]].forEach(([id,v])=>$(id).value=v);calc();});
 $('copy').addEventListener('click',async()=>{const z=num('z1'),y=num('y1');const a=z!==0?Math.atan(y/z)*180/Math.PI:NaN;if(!Number.isFinite(a)){alert('請輸入有效的 Z、Y 數值');return;}try{await navigator.clipboard.writeText(a.toFixed(3)+'°');$('copy').textContent='已複製！';setTimeout(()=>$('copy').textContent='複製第一組角度',1500);}catch(e){alert('角度：'+a.toFixed(3)+'°');}});
 calc();
+
+function updateOfflineStatus(){
+ const online=navigator.onLine;
+ $('offlineText').textContent=online?'已連線｜離線快取可用':'離線模式｜使用已快取版本';
+}
+updateOfflineStatus();
+window.addEventListener('online',updateOfflineStatus);
+window.addEventListener('offline',updateOfflineStatus);
+
+if ('serviceWorker' in navigator) {
+ window.addEventListener('load',()=>{
+  navigator.serviceWorker.register('./sw.js')
+   .then(()=>{$('offlineText').textContent=navigator.onLine?'離線功能已啟用｜首次請保持網路':'離線模式｜使用已快取版本';})
+   .catch(()=>{$('offlineText').textContent='離線快取註冊失敗';});
+ });
+} else {
+ $('offlineText').textContent='此瀏覽器不支援離線快取';
+}
 </script>
 </body>
 </html>
